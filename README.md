@@ -3,11 +3,15 @@
 [![npm version](https://badge.fury.io/js/@asapo%2Ftrello-mcp-server.svg)](https://badge.fury.io/js/@asapo%2Ftrello-mcp-server)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-A Model Context Protocol (MCP) server that provides comprehensive tools for interacting with the Trello API to read, analyze, and comment on Trello cards. Perfect for project management automation and team collaboration workflows.
+A Model Context Protocol (MCP) server that provides comprehensive tools for interacting with the Trello API to manage cards, lists, and labels on your Trello boards. Perfect for project management automation and team collaboration workflows.
 
 ## Features
 
-- 🎯 **Complete Card Management**: Read card details, comments, and metadata including labels, due dates, and attachments
+- ✨ **Card Management**: Create, read, and search cards with full control over position, due dates, members, labels, and location data
+- 📋 **List Management**: Create and retrieve lists from boards with position control
+- 🏷️ **Label Management**: Create and retrieve labels with color customization
+- ☑️ **Checklist Management**: Create checklists with seeded items, add/update/reorder items, mark complete/incomplete
+- 🔗 **Card Cross-Linking**: Attach URLs (or other Trello cards) so they appear as preview chips in the sidebar
 - 💬 **Comment Integration**: Add comments to cards for status updates and team communication
 - 🔍 **Advanced Search**: Search cards across boards or within specific projects with flexible query options
 - 📊 **Board Analysis**: Access board information and analyze project structures
@@ -53,9 +57,50 @@ TRELLO_TOKEN=your_trello_token_here
 
 ## Usage
 
-### Claude Desktop Integration
+### Quick Setup with Claude MCP
 
-Add to your Claude Desktop configuration:
+#### From npm Package
+
+The easiest way to add this server to Claude Desktop or Claude Code:
+
+```bash
+claude mcp add trello @asapo/trello-mcp-server \
+  -e TRELLO_API_KEY=your_api_key_here \
+  -e TRELLO_TOKEN=your_token_here
+```
+
+Get your Trello API credentials:
+- **TRELLO_API_KEY**: Get from https://trello.com/app-key
+- **TRELLO_TOKEN**: Generate at https://trello.com/1/authorize?expiration=never&scope=read,write&response_type=token&name=MCP%20Server&key=YOUR_API_KEY
+
+#### From Local Clone
+
+If you've cloned the repository for development:
+
+```bash
+# Clone and setup
+git clone git@github.com:wachterjohannes/trello-mcp.git
+cd trello-mcp
+npm install
+npm run build
+
+# Add to Claude with environment variables
+claude mcp add trello node $(pwd)/build/index.js \
+  -e TRELLO_API_KEY=your_api_key_here \
+  -e TRELLO_TOKEN=your_token_here
+```
+
+Or with absolute path:
+
+```bash
+claude mcp add trello node /absolute/path/to/trello-mcp/build/index.js \
+  -e TRELLO_API_KEY=your_api_key_here \
+  -e TRELLO_TOKEN=your_token_here
+```
+
+### Manual Claude Desktop Integration
+
+Alternatively, manually add to your Claude Desktop configuration:
 
 **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
 **Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
@@ -75,9 +120,9 @@ Add to your Claude Desktop configuration:
 }
 ```
 
-### Claude Code Integration
+### Manual Claude Code Integration
 
-Add to your `~/.claude/settings.json`:
+Alternatively, manually add to your `~/.claude/settings.json`:
 
 ```json
 {
@@ -97,6 +142,50 @@ Add to your `~/.claude/settings.json`:
 ```
 
 ## Available Tools
+
+### `create_card`
+Create a new card in a Trello list with full parameter support.
+
+```typescript
+// Parameters
+{
+  "idList": "string",       // Required: Trello list ID
+  "name": "string",         // Required: Card title
+  "desc": "string?",        // Optional: Card description (supports Markdown)
+  "pos": "number|'top'|'bottom'?", // Optional: Position in list
+  "due": "string?",         // Optional: Due date (ISO 8601 format)
+  "dueComplete": "boolean?", // Optional: Due date completion status
+  "idMembers": "string[]?", // Optional: Array of member IDs to assign
+  "idLabels": "string[]?",  // Optional: Array of label IDs to attach
+  "urlSource": "string?",   // Optional: URL to create card from
+  "address": "string?",     // Optional: Physical address
+  "locationName": "string?", // Optional: Location name
+  "coordinates": "string?"  // Optional: Geographic coordinates (lat,lng)
+}
+```
+
+### `update_card`
+Update an existing Trello card. All fields are optional except cardId.
+
+```typescript
+// Parameters
+{
+  "cardId": "string",       // Required: Card ID to update
+  "name": "string?",        // Optional: New card title
+  "desc": "string?",        // Optional: New description (supports Markdown)
+  "closed": "boolean?",     // Optional: Archive status (true/false)
+  "idList": "string?",      // Optional: Move to different list
+  "idMembers": "string[]?", // Optional: Replace assigned members
+  "idLabels": "string[]?",  // Optional: Replace attached labels
+  "pos": "number|'top'|'bottom'?", // Optional: New position
+  "due": "string|null?",    // Optional: Due date or null to remove
+  "dueComplete": "boolean?", // Optional: Mark due date complete
+  "subscribed": "boolean?", // Optional: Subscribe to updates
+  "address": "string?",     // Optional: Physical address
+  "locationName": "string?", // Optional: Location name
+  "coordinates": "string?"  // Optional: Geographic coordinates (lat,lng)
+}
+```
 
 ### `get_board_cards`
 Retrieve all cards from a specific Trello board with comprehensive metadata.
@@ -150,7 +239,143 @@ Search for cards across boards or within specific projects.
 }
 ```
 
+### `get_board_lists`
+Retrieve all lists from a Trello board.
+
+```typescript
+// Parameters
+{
+  "boardId": "string" // Trello board ID
+}
+```
+
+### `create_list`
+Create a new list on a Trello board.
+
+```typescript
+// Parameters
+{
+  "name": "string",         // Required: List name
+  "idBoard": "string",      // Required: Trello board ID
+  "pos": "number|'top'|'bottom'?" // Optional: Position in board
+}
+```
+
+### `get_board_labels`
+Retrieve all labels from a Trello board.
+
+```typescript
+// Parameters
+{
+  "boardId": "string" // Trello board ID
+}
+```
+
+### `create_label`
+Create a new label on a Trello board.
+
+```typescript
+// Parameters
+{
+  "name": "string",         // Required: Label name
+  "idBoard": "string",      // Required: Trello board ID
+  "color": "yellow|purple|blue|red|green|orange|black|sky|pink|lime?" // Optional: Label color
+}
+```
+
+### `get_card_checklists`
+Get all checklists (with their items) on a Trello card.
+
+```typescript
+// Parameters
+{
+  "cardId": "string"        // Required: Trello card ID
+}
+```
+
+### `create_checklist`
+Create a checklist on a card. Optionally seed it with initial items in one call.
+
+```typescript
+// Parameters
+{
+  "idCard": "string",                  // Required: Card ID to attach the checklist to
+  "name": "string",                    // Required: Checklist name
+  "pos": "number|'top'|'bottom'?",     // Optional: Position on the card
+  "items": "string[]?"                 // Optional: Initial items (created in order, unchecked)
+}
+```
+
+### `add_checklist_item`
+Add an item to an existing checklist.
+
+```typescript
+// Parameters
+{
+  "idChecklist": "string",             // Required: Checklist ID
+  "name": "string",                    // Required: Item text
+  "pos": "number|'top'|'bottom'?",     // Optional: Position within the checklist
+  "checked": "boolean?"                // Optional: Initial checked state (default false)
+}
+```
+
+### `update_checklist_item`
+Update a checklist item — rename, mark complete/incomplete, or reorder.
+
+```typescript
+// Parameters
+{
+  "idCard": "string",                  // Required: Card ID containing the checklist
+  "idCheckItem": "string",             // Required: Checklist item ID
+  "name": "string?",                   // Optional: New text
+  "state": "'complete'|'incomplete'?", // Optional: Completion state
+  "pos": "number|'top'|'bottom'?"      // Optional: New position
+}
+```
+
+### `delete_checklist`
+Delete a checklist (and all its items) from a card.
+
+```typescript
+// Parameters
+{
+  "idChecklist": "string"   // Required: Checklist ID
+}
+```
+
+### `attach_card_link`
+Attach a URL to a card. When the URL points to another Trello card (`https://trello.com/c/<shortLink>`), Trello renders it as a card-preview chip in the sidebar — useful for cross-linking related cards.
+
+```typescript
+// Parameters
+{
+  "idCard": "string",   // Required: Card to attach the link to
+  "url": "string",      // Required: URL (use a Trello card URL for cross-links)
+  "name": "string?"     // Optional: display name for the attachment
+}
+```
+
+### `get_card_attachments`
+Get all attachments on a card.
+
+```typescript
+// Parameters
+{
+  "cardId": "string"   // Required: Card ID
+}
+```
+
 ## Example Workflows
+
+### Card Creation
+```
+Create a new card in list 507f191e810c19729de860ea titled "Implement new feature" with description "Add authentication system" assigned to member 5a2e4b6c8d9e1f2a3b4c5d6e and due date 2024-12-31
+```
+
+### Card Updates
+```
+Update card abc123 to change title to "Authentication Complete", mark due date as complete, and move to list 507f191e810c19729de860eb
+```
 
 ### Project Analysis
 ```
@@ -165,6 +390,21 @@ Find all overdue cards across my boards and add status update comments
 ### Team Collaboration
 ```
 Get comments from card abc123 and suggest next steps based on the discussion
+```
+
+### Automated Workflows
+```
+Create a card for each action item from meeting notes, assign to relevant team members, and set due dates
+```
+
+### List Management
+```
+Create a new list on board 507f1f77bcf86cd799439011 named "In Review" positioned at the top
+```
+
+### Label Organization
+```
+Get all labels from board 507f1f77bcf86cd799439011 and create a new "High Priority" label with red color
 ```
 
 ## Development

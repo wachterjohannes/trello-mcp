@@ -1,8 +1,11 @@
 {
   "name": "@asapo/trello-mcp-server",
   "version": "1.0.0",
-  "description": "MCP server for Trello API integration - read and comment on Trello cards",
+  "description": "MCP server for Trello API integration - manage cards, lists, and labels on Trello boards",
   "main": "build/index.js",
+  "bin": {
+    "trello-mcp-server": "build/index.js"
+  },
   "type": "module",
   "scripts": {
     "build": "tsc",

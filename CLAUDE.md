@@ -11,23 +11,25 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Architecture Overview
 
-This is a Model Context Protocol (MCP) server that provides Trello API integration through 5 main tools. The architecture follows a two-layer design:
+This is a Model Context Protocol (MCP) server that provides Trello API integration through 18 main tools. The architecture follows a two-layer design:
 
 ### Core Components
 
 **TrelloMCPServer (src/index.ts)**
 - Main MCP server class using @modelcontextprotocol/sdk
 - Implements stdio transport for Claude Desktop integration
-- Registers 5 tools: get_board_cards, get_card_details, get_card_comments, add_card_comment, search_cards
+- Registers 18 tools: get_board_cards, get_card_details, get_card_comments, add_card_comment, search_cards, create_card, update_card, get_board_lists, create_list, get_board_labels, create_label, get_card_checklists, create_checklist, add_checklist_item, update_checklist_item, delete_checklist, attach_card_link, get_card_attachments
 - Each tool handler delegates to TrelloClient methods and returns JSON responses
 - Comprehensive error handling with McpError wrapping
 
-**TrelloClient (src/trello-client.ts)**  
+**TrelloClient (src/trello-client.ts)**
 - Axios-based HTTP client for Trello REST API v1
 - Authentication via API key + token in all requests
-- TypeScript interfaces: TrelloCard, TrelloComment, TrelloBoardCards
+- TypeScript interfaces: TrelloCard, TrelloComment, TrelloBoardCards, CreateCardParams, UpdateCardParams, TrelloList, CreateListParams, TrelloLabel, CreateLabelParams
 - Methods map 1:1 to MCP tools plus additional utility methods (getBoardDetails, getUserBoards)
 - Field selection optimization for API responses
+- Comprehensive card management with creation and update support for all Trello card parameters (position, due dates, members, labels, location, etc.)
+- List and label management with creation and retrieval capabilities
 
 ### Environment Configuration
 
