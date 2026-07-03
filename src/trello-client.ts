@@ -167,6 +167,67 @@ export interface UpdateCardParams {
   coordinates?: string;
 }
 
+export interface TrelloCustomFieldOption {
+  id: string;
+  idCustomField: string;
+  value: { text: string };
+  color?: string;
+  pos: number;
+}
+
+export interface TrelloCustomField {
+  id: string;
+  idModel: string;
+  modelType: string;
+  name: string;
+  pos: number;
+  type: "text" | "number" | "date" | "checkbox" | "list";
+  options?: TrelloCustomFieldOption[];
+}
+
+export interface TrelloCustomFieldItem {
+  id: string;
+  idCustomField: string;
+  idModel: string;
+  modelType: string;
+  idValue?: string;
+  value?: {
+    text?: string;
+    number?: string;
+    date?: string;
+    checked?: string;
+  };
+}
+
+// A board custom field definition merged with its current value on a card.
+export interface CardCustomFieldValue {
+  id: string;
+  name: string;
+  type: TrelloCustomField["type"];
+  options?: TrelloCustomFieldOption[];
+  // Human-readable resolved value (dropdown option text, or the raw text/number/date/boolean), or null if unset.
+  value: string | number | boolean | null;
+  // The selected option ID for list-type fields (null if unset or not a list field).
+  idValue: string | null;
+}
+
+export interface SetCardCustomFieldParams {
+  cardId: string;
+  customFieldId: string;
+  // For list/dropdown fields: the option ID to select (use "" to clear).
+  idValue?: string;
+  // For text fields.
+  text?: string;
+  // For number fields.
+  number?: number | string;
+  // For date fields (ISO 8601).
+  date?: string;
+  // For checkbox fields.
+  checked?: boolean;
+  // Clear a text/number/date/checkbox field. For list fields, pass idValue: "" instead.
+  clear?: boolean;
+}
+
 export class TrelloClient {
   private client: AxiosInstance;
   private apiKey: string;
@@ -538,6 +599,103 @@ export class TrelloClient {
       return response.data;
     } catch (error) {
       throw new Error(`Failed to update label: ${error}`);
+    }
+  }
+
+  async getBoardCustomFields(boardId: string): Promise<TrelloCustomField[]> {
+    try {
+      const response = await this.client.get(`/boards/${boardId}/customFields`);
+      return response.data;
+    } catch (error) {
+      throw new Error(`Failed to get board custom fields: ${error}`);
+    }
+  }
+
+  // Returns every custom field defined on the card's board, each merged with its
+  // current value on the card (null when unset). List-type values are resolved to
+  // their option text for readability, with the raw option ID exposed as `idValue`.
+  async getCardCustomFields(cardId: string): Promise<CardCustomFieldValue[]> {
+    try {
+      const cardResponse = await this.client.get(`/cards/${cardId}`, {
+        params: { fields: "idBoard" },
+      });
+      const boardId: string = cardResponse.data.idBoard;
+
+      const [fields, items] = await Promise.all([
+        this.getBoardCustomFields(boardId),
+        this.client
+          .get(`/cards/${cardId}/customFieldItems`)
+          .then((r) => r.data as TrelloCustomFieldItem[]),
+      ]);
+
+      const itemsByField = new Map<string, TrelloCustomFieldItem>();
+      for (const item of items) {
+        itemsByField.set(item.idCustomField, item);
+      }
+
+      return fields.map((field) => {
+        const item = itemsByField.get(field.id);
+        let value: string | number | boolean | null = null;
+        let idValue: string | null = null;
+
+        if (item) {
+          if (field.type === "list") {
+            idValue = item.idValue ?? null;
+            const option = field.options?.find((o) => o.id === item.idValue);
+            value = option ? option.value.text : null;
+          } else if (item.value) {
+            if (item.value.text !== undefined) value = item.value.text;
+            else if (item.value.number !== undefined) value = Number(item.value.number);
+            else if (item.value.date !== undefined) value = item.value.date;
+            else if (item.value.checked !== undefined) value = item.value.checked === "true";
+          }
+        }
+
+        return {
+          id: field.id,
+          name: field.name,
+          type: field.type,
+          options: field.options,
+          value,
+          idValue,
+        };
+      });
+    } catch (error) {
+      throw new Error(`Failed to get card custom fields: ${error}`);
+    }
+  }
+
+  async setCardCustomField(params: SetCardCustomFieldParams): Promise<TrelloCustomFieldItem> {
+    try {
+      let body: any;
+
+      if (params.idValue !== undefined) {
+        // List/dropdown field: select an option (or "" to clear).
+        body = { idValue: params.idValue };
+      } else if (params.clear) {
+        // Clear a text/number/date/checkbox field.
+        body = { value: "" };
+      } else if (params.text !== undefined) {
+        body = { value: { text: params.text } };
+      } else if (params.number !== undefined) {
+        body = { value: { number: String(params.number) } };
+      } else if (params.date !== undefined) {
+        body = { value: { date: params.date } };
+      } else if (params.checked !== undefined) {
+        body = { value: { checked: params.checked ? "true" : "false" } };
+      } else {
+        throw new Error(
+          "No value provided. Supply one of idValue, text, number, date, checked, or clear."
+        );
+      }
+
+      const response = await this.client.put(
+        `/cards/${params.cardId}/customField/${params.customFieldId}/item`,
+        body
+      );
+      return response.data;
+    } catch (error) {
+      throw new Error(`Failed to set card custom field: ${error}`);
     }
   }
 }

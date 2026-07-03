@@ -11,14 +11,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Architecture Overview
 
-This is a Model Context Protocol (MCP) server that provides Trello API integration through 18 main tools. The architecture follows a two-layer design:
+This is a Model Context Protocol (MCP) server that provides Trello API integration through 22 main tools. The architecture follows a two-layer design:
 
 ### Core Components
 
 **TrelloMCPServer (src/index.ts)**
 - Main MCP server class using @modelcontextprotocol/sdk
 - Implements stdio transport for Claude Desktop integration
-- Registers 18 tools: get_board_cards, get_card_details, get_card_comments, add_card_comment, search_cards, create_card, update_card, get_board_lists, create_list, get_board_labels, create_label, get_card_checklists, create_checklist, add_checklist_item, update_checklist_item, delete_checklist, attach_card_link, get_card_attachments
+- Registers 22 tools: get_board_cards, get_card_details, get_card_comments, add_card_comment, search_cards, create_card, update_card, get_board_lists, create_list, get_board_labels, create_label, update_label, get_card_checklists, create_checklist, add_checklist_item, update_checklist_item, delete_checklist, attach_card_link, get_card_attachments, get_board_custom_fields, get_card_custom_fields, set_card_custom_field
 - Each tool handler delegates to TrelloClient methods and returns JSON responses
 - Comprehensive error handling with McpError wrapping
 

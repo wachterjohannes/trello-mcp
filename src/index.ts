@@ -504,6 +504,81 @@ class TrelloMCPServer {
               required: ["cardId"],
             },
           },
+          {
+            name: "get_board_custom_fields",
+            description:
+              "Get all Custom Field definitions on a Trello board (requires the Custom Fields Power-Up). Returns each field's id, name, type (text, number, date, checkbox, or list) and — for list/dropdown fields — the available options with their IDs. Use this to discover the customFieldId and option idValue needed by set_card_custom_field.",
+            inputSchema: {
+              type: "object",
+              properties: {
+                boardId: {
+                  type: "string",
+                  description: "The ID of the Trello board",
+                },
+              },
+              required: ["boardId"],
+            },
+          },
+          {
+            name: "get_card_custom_fields",
+            description:
+              "Get the Custom Field values on a Trello card. Returns every custom field defined on the card's board merged with its current value on the card (null when unset). List/dropdown values are resolved to the selected option's text, with the raw option ID exposed as idValue.",
+            inputSchema: {
+              type: "object",
+              properties: {
+                cardId: {
+                  type: "string",
+                  description: "The ID of the Trello card",
+                },
+              },
+              required: ["cardId"],
+            },
+          },
+          {
+            name: "set_card_custom_field",
+            description:
+              "Set (or clear) a Custom Field value on a Trello card. The value input depends on the field type: for list/dropdown fields pass `idValue` (the option ID, obtainable from get_board_custom_fields; pass \"\" to clear); for text/number/date/checkbox fields pass `text`, `number`, `date` (ISO 8601), or `checked` respectively, or pass `clear: true` to remove the value.",
+            inputSchema: {
+              type: "object",
+              properties: {
+                cardId: {
+                  type: "string",
+                  description: "The ID of the Trello card",
+                },
+                customFieldId: {
+                  type: "string",
+                  description: "The ID of the custom field (from get_board_custom_fields)",
+                },
+                idValue: {
+                  type: "string",
+                  description:
+                    "For list/dropdown fields: the option ID to select. Pass an empty string (\"\") to clear a list field.",
+                },
+                text: {
+                  type: "string",
+                  description: "For text fields: the text value to set",
+                },
+                number: {
+                  oneOf: [{ type: "number" }, { type: "string" }],
+                  description: "For number fields: the numeric value to set",
+                },
+                date: {
+                  type: "string",
+                  description: "For date fields: the value in ISO 8601 format",
+                },
+                checked: {
+                  type: "boolean",
+                  description: "For checkbox fields: whether the box is checked",
+                },
+                clear: {
+                  type: "boolean",
+                  description:
+                    "Clear a text/number/date/checkbox field. For list fields, pass idValue: \"\" instead.",
+                },
+              },
+              required: ["cardId", "customFieldId"],
+            },
+          },
         ],
       };
     });
@@ -628,6 +703,24 @@ class TrelloMCPServer {
               address?: string;
               locationName?: string;
               coordinates?: string;
+            });
+
+          case "get_board_custom_fields":
+            return await this.handleGetBoardCustomFields(args as { boardId: string });
+
+          case "get_card_custom_fields":
+            return await this.handleGetCardCustomFields(args as { cardId: string });
+
+          case "set_card_custom_field":
+            return await this.handleSetCardCustomField(args as {
+              cardId: string;
+              customFieldId: string;
+              idValue?: string;
+              text?: string;
+              number?: number | string;
+              date?: string;
+              checked?: boolean;
+              clear?: boolean;
             });
 
           default:
@@ -925,6 +1018,51 @@ class TrelloMCPServer {
         {
           type: "text",
           text: `Label updated successfully: ${JSON.stringify(label, null, 2)}`,
+        },
+      ],
+    };
+  }
+
+  private async handleGetBoardCustomFields(args: { boardId: string }) {
+    const fields = await this.trelloClient.getBoardCustomFields(args.boardId);
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(fields, null, 2),
+        },
+      ],
+    };
+  }
+
+  private async handleGetCardCustomFields(args: { cardId: string }) {
+    const fields = await this.trelloClient.getCardCustomFields(args.cardId);
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(fields, null, 2),
+        },
+      ],
+    };
+  }
+
+  private async handleSetCardCustomField(args: {
+    cardId: string;
+    customFieldId: string;
+    idValue?: string;
+    text?: string;
+    number?: number | string;
+    date?: string;
+    checked?: boolean;
+    clear?: boolean;
+  }) {
+    const result = await this.trelloClient.setCardCustomField(args);
+    return {
+      content: [
+        {
+          type: "text",
+          text: `Custom field set successfully: ${JSON.stringify(result, null, 2)}`,
         },
       ],
     };
