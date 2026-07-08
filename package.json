@@ -12,9 +12,14 @@
     "dev": "tsc --watch",
     "start": "node build/index.js",
     "lint": "eslint src/**/*.ts",
-    "test": "jest"
+    "test": "jest",
+    "prepublishOnly": "npm run build"
   },
   "keywords": ["mcp", "trello", "api", "cards", "comments"],
+  "files": ["build", "src", "README.md", "LICENSE"],
+  "publishConfig": {
+    "access": "public"
+  },
   "author": "Johannes",
   "license": "MIT",
   "repository": {
