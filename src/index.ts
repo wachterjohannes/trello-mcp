@@ -397,6 +397,35 @@ class TrelloMCPServer {
             },
           },
           {
+            name: "attach_card_file",
+            description:
+              "Upload a local file from disk as an attachment on a card (e.g. images, PDFs, logs). For attaching a URL instead, use attach_card_link.",
+            inputSchema: {
+              type: "object",
+              properties: {
+                idCard: {
+                  type: "string",
+                  description: "The ID of the card to attach the file to",
+                },
+                filePath: {
+                  type: "string",
+                  description: "Absolute path to the local file to upload",
+                },
+                name: {
+                  type: "string",
+                  description:
+                    "Optional: display name for the attachment (defaults to the file's name)",
+                },
+                mimeType: {
+                  type: "string",
+                  description:
+                    "Optional: MIME type of the file (e.g. 'image/png'); Trello infers it when omitted",
+                },
+              },
+              required: ["idCard", "filePath"],
+            },
+          },
+          {
             name: "get_card_attachments",
             description: "Get all attachments on a card",
             inputSchema: {
@@ -675,6 +704,14 @@ class TrelloMCPServer {
               idCard: string;
               url: string;
               name?: string;
+            });
+
+          case "attach_card_file":
+            return await this.handleAttachCardFile(args as {
+              idCard: string;
+              filePath: string;
+              name?: string;
+              mimeType?: string;
             });
 
           case "get_card_attachments":
@@ -958,6 +995,23 @@ class TrelloMCPServer {
     name?: string;
   }) {
     const attachment = await this.trelloClient.attachCardLink(args);
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(attachment, null, 2),
+        },
+      ],
+    };
+  }
+
+  private async handleAttachCardFile(args: {
+    idCard: string;
+    filePath: string;
+    name?: string;
+    mimeType?: string;
+  }) {
+    const attachment = await this.trelloClient.attachCardFile(args);
     return {
       content: [
         {

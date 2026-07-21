@@ -12,6 +12,7 @@ A Model Context Protocol (MCP) server that provides comprehensive tools for inte
 - 🏷️ **Label Management**: Create and retrieve labels with color customization
 - ☑️ **Checklist Management**: Create checklists with seeded items, add/update/reorder items, mark complete/incomplete
 - 🔗 **Card Cross-Linking**: Attach URLs (or other Trello cards) so they appear as preview chips in the sidebar
+- 📎 **File Attachments**: Upload local files (images, PDFs, logs) directly to cards
 - 💬 **Comment Integration**: Add comments to cards for status updates and team communication
 - 🔍 **Advanced Search**: Search cards across boards or within specific projects with flexible query options
 - 📊 **Board Analysis**: Access board information and analyze project structures
@@ -352,6 +353,19 @@ Attach a URL to a card. When the URL points to another Trello card (`https://tre
   "idCard": "string",   // Required: Card to attach the link to
   "url": "string",      // Required: URL (use a Trello card URL for cross-links)
   "name": "string?"     // Optional: display name for the attachment
+}
+```
+
+### `attach_card_file`
+Upload a local file from disk as an attachment on a card (images, PDFs, logs, etc.). To attach a URL instead, use `attach_card_link`.
+
+```typescript
+// Parameters
+{
+  "idCard": "string",     // Required: Card to attach the file to
+  "filePath": "string",   // Required: Absolute path to the local file to upload
+  "name": "string?",      // Optional: display name (defaults to the file's name)
+  "mimeType": "string?"   // Optional: MIME type (e.g. "image/png"); inferred when omitted
 }
 ```
 

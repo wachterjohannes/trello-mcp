@@ -1,5 +1,7 @@
 import axios, { AxiosInstance } from "axios";
 import * as dotenv from "dotenv";
+import { readFile } from "fs/promises";
+import { basename } from "path";
 
 dotenv.config();
 
@@ -136,6 +138,16 @@ export interface AttachCardLinkParams {
   idCard: string;
   url: string;
   name?: string;
+}
+
+export interface AttachCardFileParams {
+  idCard: string;
+  // Absolute path to a local file to upload as an attachment.
+  filePath: string;
+  // Optional display name for the attachment (defaults to the file's basename).
+  name?: string;
+  // Optional MIME type (e.g. "image/png"). Trello infers it when omitted.
+  mimeType?: string;
 }
 
 export interface TrelloAttachment {
@@ -552,6 +564,27 @@ export class TrelloClient {
       return response.data;
     } catch (error) {
       throw new Error(`Failed to attach link to card: ${error}`);
+    }
+  }
+
+  async attachCardFile(params: AttachCardFileParams): Promise<TrelloAttachment> {
+    try {
+      const buffer = await readFile(params.filePath);
+      const fileName = params.name ?? basename(params.filePath);
+
+      const form = new FormData();
+      const blob = new Blob([buffer], params.mimeType ? { type: params.mimeType } : {});
+      form.append("file", blob, fileName);
+      form.append("name", fileName);
+      if (params.mimeType !== undefined) form.append("mimeType", params.mimeType);
+
+      const response = await this.client.post(
+        `/cards/${params.idCard}/attachments`,
+        form,
+      );
+      return response.data;
+    } catch (error) {
+      throw new Error(`Failed to attach file to card: ${error}`);
     }
   }
 
