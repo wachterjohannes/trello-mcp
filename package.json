@@ -1,6 +1,6 @@
 {
   "name": "@asapo/trello-mcp-server",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "MCP server for Trello API integration - manage cards, lists, and labels on Trello boards",
   "main": "build/index.js",
   "bin": {
@@ -15,8 +15,19 @@
     "test": "jest",
     "prepublishOnly": "npm run build"
   },
-  "keywords": ["mcp", "trello", "api", "cards", "comments"],
-  "files": ["build", "src", "README.md", "LICENSE"],
+  "keywords": [
+    "mcp",
+    "trello",
+    "api",
+    "cards",
+    "comments"
+  ],
+  "files": [
+    "build",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
   "publishConfig": {
     "access": "public"
   },
