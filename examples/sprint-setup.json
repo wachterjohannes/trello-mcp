@@ -1,0 +1,53 @@
+{
+  "name": "Sprint setup",
+  "steps": [
+    {
+      "id": "list",
+      "description": "Create the sprint list",
+      "tool": "create_list",
+      "args": {
+        "name": "Sprint 42",
+        "idBoard": "{{env.TRELLO_BOARD_ID}}",
+        "pos": "top"
+      }
+    },
+    {
+      "id": "label",
+      "description": "Create a label for the sprint",
+      "tool": "create_label",
+      "args": {
+        "name": "sprint-42",
+        "idBoard": "{{env.TRELLO_BOARD_ID}}",
+        "color": "purple"
+      }
+    },
+    {
+      "id": "card",
+      "description": "Add the kickoff card",
+      "tool": "create_card",
+      "args": {
+        "idList": "{{list.id}}",
+        "name": "Sprint 42 kickoff",
+        "desc": "Agenda:\n- Review backlog\n- Assign owners",
+        "idLabels": ["{{label.id}}"]
+      }
+    },
+    {
+      "description": "Seed the kickoff checklist",
+      "tool": "create_checklist",
+      "args": {
+        "idCard": "{{card.id}}",
+        "name": "Preparation",
+        "items": ["Groom the backlog", "Confirm capacity", "Book the room"]
+      }
+    },
+    {
+      "description": "Note the card URL in a comment",
+      "tool": "add_card_comment",
+      "args": {
+        "cardId": "{{card.id}}",
+        "comment": "Created by the trello CLI — board list {{list.name}}"
+      }
+    }
+  ]
+}
