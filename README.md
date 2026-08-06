@@ -16,6 +16,7 @@ A Model Context Protocol (MCP) server that provides comprehensive tools for inte
 - 💬 **Comment Integration**: Add comments to cards for status updates and team communication
 - 🔍 **Advanced Search**: Search cards across boards or within specific projects with flexible query options
 - 📊 **Board Analysis**: Access board information and analyze project structures
+- 🖥️ **CLI & Scripting**: Run every tool from the terminal with `npx`, or chain calls in a JSON script
 - ⚡ **High Performance**: Optimized API calls with comprehensive field selection
 - 🔒 **Secure Authentication**: Environment-based API key and token management
 
@@ -141,6 +142,124 @@ Alternatively, manually add to your `~/.claude/settings.json`:
   }
 }
 ```
+
+## CLI Usage
+
+Every tool is also available on the command line — no MCP client required. The
+CLI and the MCP server share one tool registry, so tool names and arguments are
+identical in both.
+
+```bash
+# Run a tool directly
+npx @asapo/trello-mcp-server get_board_lists 507f1f77bcf86cd799439011
+
+# Or install globally and use the shorter binary
+npm install -g @asapo/trello-mcp-server
+trello-mcp get_board_lists 507f1f77bcf86cd799439011
+```
+
+Credentials come from `TRELLO_API_KEY` and `TRELLO_TOKEN` in the environment or
+in a `.env` file in the current directory.
+
+### Discovering tools
+
+```bash
+trello-mcp list             # all 23 tools with a one-line description
+trello-mcp help create_card # arguments, types and which ones are required
+```
+
+### Calling a tool
+
+Required arguments can be passed positionally (in the order shown by
+`trello-mcp help <tool>`); everything else is a flag:
+
+```bash
+trello-mcp add_card_comment abc123 "Deployed to staging"
+
+trello-mcp create_card \
+  --idList 507f191e810c19729de860ea \
+  --name "Implement new feature" \
+  --desc "Add authentication system" \
+  --pos top \
+  --due 2024-12-31T23:59:59.000Z \
+  --idLabels labelId1,labelId2
+```
+
+Flags follow the tool's JSON schema:
+
+| Argument type | How to pass it |
+|---------------|----------------|
+| string | `--name "Fix login"` |
+| number | `--pos 3` |
+| boolean | `--dueComplete`, `--dueComplete=false`, or `--no-closed` |
+| ID lists | `--idLabels a,b` or repeated `--idLabels a --idLabels b` |
+| text lists | repeat the flag: `--items "Step one" --items "Step two"` |
+| nullable | `--due null` to clear a due date |
+
+Flag names also accept kebab-case (`--board-id` works as well as `--boardId`),
+and a whole argument object can be passed as JSON:
+
+```bash
+trello-mcp update_card --json '{"cardId":"abc123","name":"Renamed","pos":"top"}'
+```
+
+Results are printed to stdout as JSON, so they pipe into `jq`:
+
+```bash
+trello-mcp get_board_cards <boardId> --compact | jq '.[] | select(.due != null) | .name'
+```
+
+Global options: `--dry-run` (print the resolved call without executing it),
+`--compact` (single-line JSON), `--help`, `--version`.
+
+### Scripts
+
+Multiple calls can be chained in a JSON script and executed top to bottom, with
+later steps referencing earlier results:
+
+```json
+{
+  "name": "Sprint setup",
+  "steps": [
+    {
+      "id": "list",
+      "tool": "create_list",
+      "args": { "name": "Sprint 42", "idBoard": "{{env.TRELLO_BOARD_ID}}", "pos": "top" }
+    },
+    {
+      "id": "card",
+      "tool": "create_card",
+      "args": { "idList": "{{list.id}}", "name": "Sprint 42 kickoff" }
+    },
+    {
+      "tool": "create_checklist",
+      "args": {
+        "idCard": "{{card.id}}",
+        "name": "Preparation",
+        "items": ["Groom the backlog", "Confirm capacity"]
+      }
+    }
+  ]
+}
+```
+
+```bash
+trello-mcp run sprint-setup.json            # execute it
+trello-mcp run sprint-setup.json --dry-run  # validate and preview, no API calls
+cat sprint-setup.json | trello-mcp run -    # read from stdin
+```
+
+- A step with an `"id"` is referenced by later steps as `{{id.path.to.value}}`
+  (`{{steps.id...}}` also works); environment variables are `{{env.NAME}}`.
+- A placeholder that fills a whole string keeps the original value's type;
+  embedded placeholders are interpolated as text.
+- Unknown tools, duplicate ids and forward references are rejected before the
+  first API call.
+- The run stops at the first failing step unless `--continue-on-error` is given;
+  progress goes to stderr (silence it with `--quiet`), and the array of step
+  results goes to stdout.
+
+A complete example lives in [`examples/sprint-setup.json`](examples/sprint-setup.json).
 
 ## Available Tools
 
@@ -445,15 +564,23 @@ npm start
 - `npm run build` - Compile TypeScript to JavaScript
 - `npm run dev` - Development mode with watch
 - `npm start` - Run the compiled server
+- `npm run cli` - Run the CLI (e.g. `npm run cli -- list`)
+- `npm test` - Build and run the test suite
 - `npm run lint` - Run ESLint
 
 ### Project Architecture
 
 ```
 src/
-├── index.ts          # MCP server implementation
+├── tools.ts          # Tool registry shared by the MCP server and the CLI
+├── index.ts          # MCP server (stdio); delegates to the CLI when given arguments
+├── cli.ts            # Command line interface: parsing, help, output
+├── script.ts         # JSON script runner with step chaining
 └── trello-client.ts  # Trello API client with TypeScript interfaces
 ```
+
+Adding a tool means adding one entry to `src/tools.ts` — it then appears in the
+MCP server, `trello-mcp list`, the CLI help and the script runner at once.
 
 ## Security
 

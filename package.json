@@ -4,15 +4,17 @@
   "description": "MCP server for Trello API integration - manage cards, lists, and labels on Trello boards",
   "main": "build/index.js",
   "bin": {
-    "trello-mcp-server": "build/index.js"
+    "trello-mcp-server": "build/index.js",
+    "trello-mcp": "build/cli.js"
   },
   "type": "module",
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && chmod +x build/index.js build/cli.js",
     "dev": "tsc --watch",
     "start": "node build/index.js",
+    "cli": "node build/cli.js",
     "lint": "eslint src/**/*.ts",
-    "test": "jest",
+    "test": "npm run build && node --test \"tests/*.test.mjs\"",
     "prepublishOnly": "npm run build"
   },
   "keywords": [
@@ -20,11 +22,13 @@
     "trello",
     "api",
     "cards",
-    "comments"
+    "comments",
+    "cli"
   ],
   "files": [
     "build",
     "src",
+    "examples",
     "README.md",
     "LICENSE"
   ],
