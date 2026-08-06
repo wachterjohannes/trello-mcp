@@ -261,6 +261,18 @@ cat sprint-setup.json | trello-mcp run -    # read from stdin
 
 A complete example lives in [`examples/sprint-setup.json`](examples/sprint-setup.json).
 
+### Using the CLI from a Claude Code skill
+
+Because the CLI covers the same tools as the MCP server, agents can use Trello
+without an MCP server connected. [`examples/skills/trello-cli`](examples/skills/trello-cli)
+is a ready-made Claude Code skill that teaches an agent how to drive the CLI —
+tool discovery, argument shapes, when to script, and which operations to confirm
+before running.
+
+```bash
+cp -r examples/skills/trello-cli ~/.claude/skills/trello-cli
+```
+
 ## Available Tools
 
 ### `create_card`
