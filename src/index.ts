@@ -8,8 +8,12 @@ import {
   ListToolsRequestSchema,
   McpError,
 } from "@modelcontextprotocol/sdk/types.js";
+import { createRequire } from "module";
 import { TrelloClient } from "./trello-client.js";
 import { formatToolResult, getTool, tools } from "./tools.js";
+
+// Reported to MCP clients — read from the package so it can't go stale.
+const { version } = createRequire(import.meta.url)("../package.json") as { version: string };
 
 class TrelloMCPServer {
   private server: Server;
@@ -19,7 +23,7 @@ class TrelloMCPServer {
     this.server = new Server(
       {
         name: "trello-mcp",
-        version: "1.0.0",
+        version,
       },
       {
         capabilities: {
