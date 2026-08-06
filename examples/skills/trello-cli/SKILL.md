@@ -1,24 +1,24 @@
 ---
 name: trello-cli
-description: Read and manage Trello boards from the command line with the trello-mcp CLI — cards, lists, labels, checklists, attachments, custom fields, and multi-step scripts. Use when the user asks to look at a Trello board, create or update cards, triage a backlog, or automate a board workflow, and no Trello MCP server is connected.
+description: Read and manage Trello boards from the command line with the trello CLI — cards, lists, labels, checklists, attachments, custom fields, and multi-step scripts. Use when the user asks to look at a Trello board, create or update cards, triage a backlog, or automate a board workflow, and no Trello MCP server is connected.
 ---
 
 # Trello from the command line
 
-Drive Trello through the `trello-mcp` CLI. Every tool the Trello MCP server
+Drive Trello through the `trello` CLI. Every tool the Trello MCP server
 exposes is available here under the same name, so this works without an MCP
 server connected.
 
-**Prerequisites.** The `trello-mcp` binary (`npm install -g @asapo/trello-mcp-server`),
-or run it ad hoc with `npx -p @asapo/trello-mcp-server trello-mcp <tool>`.
+**Prerequisites.** The `trello` binary (`npm install -g @asapo/trello-mcp-server`),
+or run it ad hoc with `npx -p @asapo/trello-mcp-server trello <tool>`.
 Credentials come from `TRELLO_API_KEY` and `TRELLO_TOKEN` (environment or a
 `.env` file in the working directory). If a command reports them missing, ask
 the user for them instead of guessing — do not print the values back.
 
 ## Key principles
 
-- **Discover, don't guess.** `trello-mcp list` shows every tool;
-  `trello-mcp help <tool>` shows its arguments, types and which are required.
+- **Discover, don't guess.** `trello list` shows every tool;
+  `trello help <tool>` shows its arguments, types and which are required.
   Read the help before calling a tool you have not used in this session.
 - **Everything is IDs.** Cards, lists, labels and custom fields are addressed by
   ID. Resolve names to IDs first (`get_board_lists`, `get_board_labels`,
@@ -43,12 +43,12 @@ Required arguments may be positional, in the order shown by `help`; everything
 else is a flag.
 
 ```bash
-trello-mcp get_board_lists tUk3ml8z --compact | jq '.[] | {id, name}'
+trello get_board_lists tUk3ml8z --compact | jq '.[] | {id, name}'
 
-trello-mcp search_cards "login bug" --boardId tUk3ml8z --compact \
+trello search_cards "login bug" --boardId tUk3ml8z --compact \
   | jq '.[] | {id, name, shortUrl}'
 
-trello-mcp create_card \
+trello create_card \
   --idList 507f191e810c19729de860ea \
   --name "Fix login redirect" \
   --desc "Reported by support. Steps to reproduce: ..." \
@@ -105,8 +105,8 @@ whole thing is validated before the first API call.
 ```
 
 ```bash
-trello-mcp run sprint-setup.json --dry-run   # validate + preview, no API calls
-trello-mcp run sprint-setup.json             # execute
+trello run sprint-setup.json --dry-run   # validate + preview, no API calls
+trello run sprint-setup.json             # execute
 ```
 
 - `{{stepId.path.to.value}}` reads an earlier step's result (that step needs an

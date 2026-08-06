@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm run build` - Compile TypeScript to JavaScript in build/ directory
 - `npm run dev` - Run TypeScript compiler in watch mode for development
 - `npm start` - Run the compiled MCP server
-- `npm run cli` - Run the CLI (e.g. `npm run cli -- list`)
+- `npm run trello` - Run the CLI (e.g. `npm run trello -- list`)
 - `npm test` - Build, then run the test suite (`node --test tests/*.test.mjs`)
 - `npm run lint` - Run ESLint on TypeScript source files
 
@@ -30,9 +30,9 @@ This is a Model Context Protocol (MCP) server that provides Trello API integrati
 - When started with command line arguments it delegates to the CLI instead, so `npx @asapo/trello-mcp-server <tool>` works without a second binary
 
 **CLI (src/cli.ts, src/script.ts)**
-- `trello-mcp <tool> [args]` runs a single tool; required arguments may be positional, everything else is a flag
+- `trello <tool> [args]` runs a single tool; required arguments may be positional, everything else is a flag
 - Flag parsing is driven by each tool's JSON Schema (type coercion, enum validation, kebab-case aliases, `--json` for a raw argument object)
-- `trello-mcp run <script.json>` executes a list of tool calls, where later steps reference earlier results through `{{stepId.path}}` placeholders and the environment through `{{env.NAME}}`
+- `trello run <script.json>` executes a list of tool calls, where later steps reference earlier results through `{{stepId.path}}` placeholders and the environment through `{{env.NAME}}`
 - Script validation (unknown tools, duplicate ids, forward references) runs before any API call; `--dry-run` previews resolved calls
 
 **TrelloClient (src/trello-client.ts)**

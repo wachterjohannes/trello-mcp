@@ -46,7 +46,7 @@ async function main(argv: string[]): Promise<number> {
   }
 
   if (command.startsWith("-")) {
-    throw new UsageError(`Unknown option '${command}'. Run 'trello-mcp --help'.`);
+    throw new UsageError(`Unknown option '${command}'. Run 'trello --help'.`);
   }
 
   return await runToolCommand(command, args);
@@ -99,7 +99,7 @@ async function runScriptCommand(argv: string[]): Promise<number> {
         return 0;
       default:
         if (arg.startsWith("-") && arg !== "-") {
-          throw new UsageError(`Unknown option '${arg}' for 'run'. See 'trello-mcp run --help'.`);
+          throw new UsageError(`Unknown option '${arg}' for 'run'. See 'trello run --help'.`);
         }
         if (file !== undefined) {
           throw new UsageError("Only one script file can be given.");
@@ -109,7 +109,7 @@ async function runScriptCommand(argv: string[]): Promise<number> {
   }
 
   if (!file) {
-    throw new UsageError("Missing script file. Usage: trello-mcp run <script.json>");
+    throw new UsageError("Missing script file. Usage: trello run <script.json>");
   }
 
   const script = await loadScript(file === "-" ? "-" : resolvePath(file));
@@ -234,7 +234,7 @@ function parseToolArgs(
 
 /**
  * Required arguments may also be passed positionally, in schema order:
- *   trello-mcp add_card_comment <cardId> "<comment>"
+ *   trello add_card_comment <cardId> "<comment>"
  */
 function assignPositionals(
   tool: ToolDefinition,
@@ -383,7 +383,7 @@ function requireTool(name: string): ToolDefinition {
       .filter((candidate) => candidate.includes(name) || name.includes(candidate));
     const hint = suggestions.length > 0 ? `\n\nDid you mean: ${suggestions.join(", ")}?` : "";
     throw new UsageError(
-      `Unknown tool '${name}'.${hint}\n\nRun 'trello-mcp list' to see all ${tools.length} tools.`
+      `Unknown tool '${name}'.${hint}\n\nRun 'trello list' to see all ${tools.length} tools.`
     );
   }
   return tool;
@@ -453,7 +453,7 @@ function toolHelp(tool: ToolDefinition): string {
   const positional = required.length > 0 ? ` <${required.join("> <")}>` : "";
 
   return [
-    `trello-mcp ${tool.name}${positional} [options]`,
+    `trello ${tool.name}${positional} [options]`,
     "",
     tool.description,
     "",
@@ -467,7 +467,7 @@ function toolHelp(tool: ToolDefinition): string {
 
 function runHelp(): string {
   return [
-    "trello-mcp run <script.json> [options]",
+    "trello run <script.json> [options]",
     "",
     "Run a JSON script of tool calls, top to bottom. Use '-' to read from stdin.",
     "",
@@ -493,7 +493,7 @@ function runHelp(): string {
 
 function generalHelp(): string {
   return [
-    "trello-mcp — run Trello tools from the command line",
+    "trello — run Trello tools from the command line",
     "",
     "Usage:",
     "  npx @asapo/trello-mcp-server <tool> [args...]     Run a single tool",
@@ -502,11 +502,11 @@ function generalHelp(): string {
     "  npx @asapo/trello-mcp-server help <tool>          Show a tool's arguments",
     "",
     "Examples:",
-    "  trello-mcp get_board_lists <boardId>",
-    "  trello-mcp create_card --idList <listId> --name 'Fix login' --desc 'Steps...'",
-    "  trello-mcp search_cards 'login bug' --boardId <boardId> --compact",
-    "  trello-mcp update_card --json '{\"cardId\":\"abc\",\"pos\":\"top\"}'",
-    "  trello-mcp run sprint-setup.json",
+    "  trello get_board_lists <boardId>",
+    "  trello create_card --idList <listId> --name 'Fix login' --desc 'Steps...'",
+    "  trello search_cards 'login bug' --boardId <boardId> --compact",
+    "  trello update_card --json '{\"cardId\":\"abc\",\"pos\":\"top\"}'",
+    "  trello run sprint-setup.json",
     "",
     "Options:",
     "  --json '<object>'      Pass arguments as a JSON object (merged with flags)",
@@ -517,7 +517,7 @@ function generalHelp(): string {
     "",
     "Credentials are read from TRELLO_API_KEY and TRELLO_TOKEN (environment or .env).",
     "",
-    `Run 'trello-mcp list' to see all ${tools.length} tools.`,
+    `Run 'trello list' to see all ${tools.length} tools.`,
   ].join("\n");
 }
 

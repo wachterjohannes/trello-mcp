@@ -155,7 +155,7 @@ npx @asapo/trello-mcp-server get_board_lists 507f1f77bcf86cd799439011
 
 # Or install globally and use the shorter binary
 npm install -g @asapo/trello-mcp-server
-trello-mcp get_board_lists 507f1f77bcf86cd799439011
+trello get_board_lists 507f1f77bcf86cd799439011
 ```
 
 Credentials come from `TRELLO_API_KEY` and `TRELLO_TOKEN` in the environment or
@@ -164,19 +164,19 @@ in a `.env` file in the current directory.
 ### Discovering tools
 
 ```bash
-trello-mcp list             # all 23 tools with a one-line description
-trello-mcp help create_card # arguments, types and which ones are required
+trello list             # all 23 tools with a one-line description
+trello help create_card # arguments, types and which ones are required
 ```
 
 ### Calling a tool
 
 Required arguments can be passed positionally (in the order shown by
-`trello-mcp help <tool>`); everything else is a flag:
+`trello help <tool>`); everything else is a flag:
 
 ```bash
-trello-mcp add_card_comment abc123 "Deployed to staging"
+trello add_card_comment abc123 "Deployed to staging"
 
-trello-mcp create_card \
+trello create_card \
   --idList 507f191e810c19729de860ea \
   --name "Implement new feature" \
   --desc "Add authentication system" \
@@ -200,13 +200,13 @@ Flag names also accept kebab-case (`--board-id` works as well as `--boardId`),
 and a whole argument object can be passed as JSON:
 
 ```bash
-trello-mcp update_card --json '{"cardId":"abc123","name":"Renamed","pos":"top"}'
+trello update_card --json '{"cardId":"abc123","name":"Renamed","pos":"top"}'
 ```
 
 Results are printed to stdout as JSON, so they pipe into `jq`:
 
 ```bash
-trello-mcp get_board_cards <boardId> --compact | jq '.[] | select(.due != null) | .name'
+trello get_board_cards <boardId> --compact | jq '.[] | select(.due != null) | .name'
 ```
 
 Global options: `--dry-run` (print the resolved call without executing it),
@@ -244,9 +244,9 @@ later steps referencing earlier results:
 ```
 
 ```bash
-trello-mcp run sprint-setup.json            # execute it
-trello-mcp run sprint-setup.json --dry-run  # validate and preview, no API calls
-cat sprint-setup.json | trello-mcp run -    # read from stdin
+trello run sprint-setup.json            # execute it
+trello run sprint-setup.json --dry-run  # validate and preview, no API calls
+cat sprint-setup.json | trello run -    # read from stdin
 ```
 
 - A step with an `"id"` is referenced by later steps as `{{id.path.to.value}}`
@@ -576,7 +576,7 @@ npm start
 - `npm run build` - Compile TypeScript to JavaScript
 - `npm run dev` - Development mode with watch
 - `npm start` - Run the compiled server
-- `npm run cli` - Run the CLI (e.g. `npm run cli -- list`)
+- `npm run trello` - Run the CLI (e.g. `npm run trello -- list`)
 - `npm test` - Build and run the test suite
 - `npm run lint` - Run ESLint
 
@@ -592,7 +592,7 @@ src/
 ```
 
 Adding a tool means adding one entry to `src/tools.ts` — it then appears in the
-MCP server, `trello-mcp list`, the CLI help and the script runner at once.
+MCP server, `trello list`, the CLI help and the script runner at once.
 
 ## Security
 

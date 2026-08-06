@@ -46,7 +46,7 @@
       "tool": "add_card_comment",
       "args": {
         "cardId": "{{card.id}}",
-        "comment": "Created by the trello-mcp CLI — board list {{list.name}}"
+        "comment": "Created by the trello CLI — board list {{list.name}}"
       }
     }
   ]
