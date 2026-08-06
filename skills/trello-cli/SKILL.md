@@ -11,9 +11,13 @@ server connected.
 
 **Prerequisites.** The `trello` binary (`npm install -g @asapo/trello-mcp-server`),
 or run it ad hoc with `npx -p @asapo/trello-mcp-server trello <tool>`.
-Credentials come from `TRELLO_API_KEY` and `TRELLO_TOKEN` (environment or a
-`.env` file in the working directory). If a command reports them missing, ask
-the user for them instead of guessing — do not print the values back.
+
+Credentials come from `TRELLO_API_KEY` / `TRELLO_TOKEN` (environment or a `.env`
+file in the working directory), falling back to the credentials stored by
+`trello setup`. If a command reports them missing, tell the user to run
+`trello setup` — it is interactive and asks for the key and token itself. Never
+run `trello setup --api-key ... --token ...` with values the user pasted into
+chat, and never print credential values back.
 
 ## Key principles
 

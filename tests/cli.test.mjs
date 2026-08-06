@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { dirname, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import test from "node:test";
 import { promisify } from "node:util";
 
@@ -123,11 +125,19 @@ test("rejects unknown tools, unknown flags and bad values", async () => {
 });
 
 test("reports missing credentials instead of crashing", async () => {
-  const { code, stderr } = await run(["get_board_lists", "board1"], {
-    env: { TRELLO_API_KEY: "", TRELLO_TOKEN: "" },
-  });
-  assert.equal(code, 1);
-  assert.match(stderr, /TRELLO_API_KEY/);
+  // Point at an empty config dir so a real `trello setup` on this machine
+  // cannot satisfy the credential lookup and turn this into a live API call.
+  const emptyConfig = mkdtempSync(join(tmpdir(), "trello-cli-noconfig-"));
+  try {
+    const { code, stderr } = await run(["get_board_lists", "board1"], {
+      env: { TRELLO_API_KEY: "", TRELLO_TOKEN: "", XDG_CONFIG_HOME: emptyConfig },
+    });
+    assert.equal(code, 1);
+    assert.match(stderr, /TRELLO_API_KEY/);
+    assert.match(stderr, /trello setup/);
+  } finally {
+    rmSync(emptyConfig, { recursive: true, force: true });
+  }
 });
 
 test("dry-runs a script without credentials", async () => {

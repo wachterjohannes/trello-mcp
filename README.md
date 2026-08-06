@@ -150,16 +150,52 @@ CLI and the MCP server share one tool registry, so tool names and arguments are
 identical in both.
 
 ```bash
-# Run a tool directly
-npx @asapo/trello-mcp-server get_board_lists 507f1f77bcf86cd799439011
-
-# Or install globally and use the shorter binary
 npm install -g @asapo/trello-mcp-server
+trello setup                                     # authenticate + install the agent skill
 trello get_board_lists 507f1f77bcf86cd799439011
 ```
 
-Credentials come from `TRELLO_API_KEY` and `TRELLO_TOKEN` in the environment or
-in a `.env` file in the current directory.
+Without a global install, run any command through
+`npx -p @asapo/trello-mcp-server trello <...>`.
+
+### Setup and authentication
+
+`trello setup` walks through connecting a Trello account: it links to
+https://trello.com/app-key for the API key, builds the authorization URL for a
+read/write token, verifies both against the Trello API, and stores them in
+`~/.config/trello-cli/credentials.json` with `0600` permissions (token input is
+masked while typing). It then installs the agent skill.
+
+```bash
+trello setup                                  # interactive
+trello setup --api-key <key> --token <token>  # non-interactive, e.g. in CI
+trello setup --reauth                         # replace stored credentials
+trello setup --no-agent-skills                # authenticate only
+trello setup --no-auth                        # install/refresh the skill only
+trello setup --dry-run                        # verify and report, write nothing
+```
+
+Credential lookup order: `TRELLO_API_KEY` / `TRELLO_TOKEN` in the environment
+(including a `.env` file in the working directory), then the stored credentials.
+The MCP server uses the same order, so `trello setup` also covers it. Nothing is
+written if verification fails.
+
+### Agent skills
+
+The package bundles a Claude Code skill, [`skills/trello-cli`](skills/trello-cli/SKILL.md),
+that teaches an agent to drive this CLI — discovery, argument shapes, when to
+script, and which operations to confirm first. It is installed into every agent
+root directory that exists (`~/.claude`, `~/.agents`, plus `CLAUDE_CONFIG_DIR`
+when set):
+
+- automatically on a **global** install (`npm install -g`), and again on
+  `npm install -g <pkg>@latest` or `npm update -g <pkg>`, which is how the skill
+  is refreshed — npm has no separate update hook;
+- on demand with `trello setup` (or `trello setup --no-auth` for skills only).
+
+Directories are never created implicitly, local (non-global) installs never
+write to your home directory, and `TRELLO_NO_AGENT_SKILLS=1` disables the
+automatic install entirely. Use `--dir <path>` to install somewhere else.
 
 ### Discovering tools
 
@@ -260,18 +296,6 @@ cat sprint-setup.json | trello run -    # read from stdin
   results goes to stdout.
 
 A complete example lives in [`examples/sprint-setup.json`](examples/sprint-setup.json).
-
-### Using the CLI from a Claude Code skill
-
-Because the CLI covers the same tools as the MCP server, agents can use Trello
-without an MCP server connected. [`examples/skills/trello-cli`](examples/skills/trello-cli)
-is a ready-made Claude Code skill that teaches an agent how to drive the CLI —
-tool discovery, argument shapes, when to script, and which operations to confirm
-before running.
-
-```bash
-cp -r examples/skills/trello-cli ~/.claude/skills/trello-cli
-```
 
 ## Available Tools
 
@@ -584,11 +608,16 @@ npm start
 
 ```
 src/
-├── tools.ts          # Tool registry shared by the MCP server and the CLI
-├── index.ts          # MCP server (stdio); delegates to the CLI when given arguments
-├── cli.ts            # Command line interface: parsing, help, output
-├── script.ts         # JSON script runner with step chaining
-└── trello-client.ts  # Trello API client with TypeScript interfaces
+├── tools.ts           # Tool registry shared by the MCP server and the CLI
+├── index.ts           # MCP server (stdio); delegates to the CLI when given arguments
+├── cli.ts             # Command line interface: parsing, help, output
+├── script.ts          # JSON script runner with step chaining
+├── setup.ts           # `trello setup`: authentication + skill installation
+├── config.ts          # Stored credentials and token verification
+├── skills.ts          # Agent-root detection and skill installation
+├── install-skills.ts  # postinstall entry point (global installs only)
+└── trello-client.ts   # Trello API client with TypeScript interfaces
+skills/trello-cli/     # Bundled agent skill, installed into agent roots
 ```
 
 Adding a tool means adding one entry to `src/tools.ts` — it then appears in the

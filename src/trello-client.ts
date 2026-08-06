@@ -2,6 +2,7 @@ import axios, { AxiosInstance } from "axios";
 import * as dotenv from "dotenv";
 import { readFile } from "fs/promises";
 import { basename } from "path";
+import { credentialsPath, readStoredCredentials } from "./config.js";
 
 dotenv.config();
 
@@ -247,8 +248,11 @@ export class TrelloClient {
   private baseUrl = "https://api.trello.com/1";
 
   constructor() {
-    this.apiKey = process.env.TRELLO_API_KEY || "";
-    this.token = process.env.TRELLO_TOKEN || "";
+    // Environment (including a .env file) wins; credentials written by
+    // `trello setup` are the fallback so the CLI works from any directory.
+    const stored = readStoredCredentials();
+    this.apiKey = process.env.TRELLO_API_KEY || stored?.apiKey || "";
+    this.token = process.env.TRELLO_TOKEN || stored?.token || "";
 
     if (!this.apiKey || !this.token) {
       throw new Error(

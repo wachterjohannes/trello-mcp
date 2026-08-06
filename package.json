@@ -15,6 +15,7 @@
     "trello": "node build/cli.js",
     "lint": "eslint src/**/*.ts",
     "test": "npm run build && node --test \"tests/*.test.mjs\"",
+    "postinstall": "node scripts/postinstall.mjs",
     "prepublishOnly": "npm run build"
   },
   "keywords": [
@@ -28,6 +29,8 @@
   "files": [
     "build",
     "src",
+    "skills",
+    "scripts",
     "examples",
     "README.md",
     "LICENSE"

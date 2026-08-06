@@ -35,6 +35,13 @@ This is a Model Context Protocol (MCP) server that provides Trello API integrati
 - `trello run <script.json>` executes a list of tool calls, where later steps reference earlier results through `{{stepId.path}}` placeholders and the environment through `{{env.NAME}}`
 - Script validation (unknown tools, duplicate ids, forward references) runs before any API call; `--dry-run` previews resolved calls
 
+**Setup, credentials and agent skills (src/setup.ts, src/config.ts, src/skills.ts)**
+- `trello setup` prompts for the API key and token (token input masked), verifies them against `/members/me`, and stores them in `~/.config/trello-cli/credentials.json` at mode 0600; nothing is written if verification fails
+- Credential precedence in TrelloClient: `TRELLO_API_KEY`/`TRELLO_TOKEN` (env or `.env`) → stored credentials. This applies to the MCP server too
+- `skills/trello-cli/SKILL.md` is bundled in the package and installed into existing agent roots (`~/.claude`, `~/.agents`, `CLAUDE_CONFIG_DIR`); roots are never created implicitly
+- Installation happens on global `npm install -g` via `scripts/postinstall.mjs` → `build/install-skills.js`, and on demand via `trello setup`. npm has no update hook, but postinstall re-runs on `npm install -g <pkg>@latest` and `npm update -g`, which is how the skill is refreshed
+- The postinstall hook is best-effort: it is a no-op for non-global installs, when `CI` or `TRELLO_NO_AGENT_SKILLS` is set, and swallows all errors so it can never fail an install
+
 **TrelloClient (src/trello-client.ts)**
 - Axios-based HTTP client for Trello REST API v1
 - Authentication via API key + token in all requests

@@ -6,6 +6,7 @@ import { fileURLToPath } from "url";
 import { TrelloClient } from "./trello-client.js";
 import { getTool, JsonSchemaProperty, ToolDefinition, tools } from "./tools.js";
 import { errorMessage, loadScript, runScript, ScriptError, StepResult } from "./script.js";
+import { runSetup, setupHelp, SetupOptions } from "./setup.js";
 
 /**
  * Command line interface for the Trello tools.
@@ -43,6 +44,10 @@ async function main(argv: string[]): Promise<number> {
 
   if (command === "run") {
     return await runScriptCommand(args);
+  }
+
+  if (command === "setup") {
+    return await setupCommand(args);
   }
 
   if (command.startsWith("-")) {
@@ -144,6 +149,54 @@ async function runScriptCommand(argv: string[]): Promise<number> {
 
   console.log(stringify(results, flags.compact));
   return results.some((step) => step.error) ? 1 : 0;
+}
+
+async function setupCommand(argv: string[]): Promise<number> {
+  const options: SetupOptions = {};
+
+  for (let index = 0; index < argv.length; index++) {
+    const arg = argv[index];
+    switch (arg) {
+      case "--help":
+      case "-h":
+        console.log(setupHelp());
+        return 0;
+      case "--reauth":
+        options.reauth = true;
+        break;
+      case "--no-auth":
+        options.skipAuth = true;
+        break;
+      case "--no-agent-skills":
+        options.skipSkills = true;
+        break;
+      case "--dry-run":
+        options.dryRun = true;
+        break;
+      case "--api-key":
+      case "--token":
+      case "--dir": {
+        const value = argv[++index];
+        if (value === undefined) {
+          throw new UsageError(`Option '${arg}' requires a value.`);
+        }
+        if (arg === "--api-key") options.apiKey = value;
+        else if (arg === "--token") options.token = value;
+        else options.dirs = [...(options.dirs ?? []), value];
+        break;
+      }
+      default:
+        throw new UsageError(
+          `Unknown option '${arg}' for 'setup'. See 'trello setup --help'.`
+        );
+    }
+  }
+
+  if ((options.apiKey && !options.token) || (options.token && !options.apiKey)) {
+    throw new UsageError("--api-key and --token must be given together.");
+  }
+
+  return await runSetup(options);
 }
 
 interface GlobalFlags {
@@ -402,9 +455,8 @@ function createClient(): TrelloClient {
   } catch (error) {
     throw new Error(
       `${errorMessage(error)}\n\n` +
-        "Set them in the environment or in a .env file in the current directory:\n" +
-        "  TRELLO_API_KEY=...   (https://trello.com/app-key)\n" +
-        "  TRELLO_TOKEN=...     (https://trello.com/1/authorize?expiration=never&scope=read,write&response_type=token&name=Trello%20CLI&key=YOUR_API_KEY)"
+        "Run 'trello setup' to authenticate, or set TRELLO_API_KEY and\n" +
+        "TRELLO_TOKEN in the environment or a .env file in this directory."
     );
   }
 }
@@ -496,10 +548,14 @@ function generalHelp(): string {
     "trello — run Trello tools from the command line",
     "",
     "Usage:",
-    "  npx @asapo/trello-mcp-server <tool> [args...]     Run a single tool",
-    "  npx @asapo/trello-mcp-server run <script.json>    Run a script of tool calls",
-    "  npx @asapo/trello-mcp-server list                 List all available tools",
-    "  npx @asapo/trello-mcp-server help <tool>          Show a tool's arguments",
+    "  trello setup                 Authenticate and install the agent skill",
+    "  trello <tool> [args...]      Run a single tool",
+    "  trello run <script.json>     Run a script of tool calls",
+    "  trello list                  List all available tools",
+    "  trello help <tool>           Show a tool's arguments",
+    "",
+    "Without a global install, run any of these through",
+    "npx -p @asapo/trello-mcp-server trello <...>.",
     "",
     "Examples:",
     "  trello get_board_lists <boardId>",
@@ -515,7 +571,8 @@ function generalHelp(): string {
     "  --help, -h             Show this help (or a tool's help)",
     "  --version, -v          Print the package version",
     "",
-    "Credentials are read from TRELLO_API_KEY and TRELLO_TOKEN (environment or .env).",
+    "Credentials come from 'trello setup', or from TRELLO_API_KEY and",
+    "TRELLO_TOKEN in the environment or a .env file (which take precedence).",
     "",
     `Run 'trello list' to see all ${tools.length} tools.`,
   ].join("\n");
