@@ -129,7 +129,7 @@ trello run sprint-setup.json             # execute
 | Explore a board | `get_board_lists`, `get_board_cards`, `get_board_labels` |
 | Find cards | `search_cards` (add `--boardId` to scope it) |
 | Read a card | `get_card_details`, `get_card_comments`, `get_card_checklists`, `get_card_attachments` |
-| Create / change cards | `create_card`, `update_card` (move lists, due dates, labels, archive) |
+| Create / change cards | `create_card`, `copy_card` (from a template card), `update_card` (move lists, due dates, labels, archive) |
 | Discuss | `add_card_comment` |
 | Lists & labels | `create_list`, `create_label`, `update_label` |
 | Checklists | `create_checklist` (can seed items), `add_checklist_item`, `update_checklist_item`, `delete_checklist` |
@@ -138,6 +138,18 @@ trello run sprint-setup.json             # execute
 
 Notes worth knowing:
 
+- **A template card is copied, never transcribed.** `copy_card <sourceCardId> <idList>`
+  lets Trello carry description, labels, checklists and custom field values
+  over; rebuilding them by hand loses whatever you forgot, silently.
+  `--keepFromSource` narrows what comes along (default `all`), `--name` titles
+  the copy, and cards report `isTemplate` so a board's templates are findable:
+  ```bash
+  trello get_board_cards <boardId> --compact | jq '.[] | select(.isTemplate) | {id, name}'
+  trello copy_card <templateId> <listId> --name "New ticket" \
+    --keep-from-source checklists,customFields,labels
+  ```
+  Fill the copy afterwards with `update_card` (description, extra labels), and
+  read it back — a copy that dropped a field is worth catching here.
 - `update_card --idMembers` and `--idLabels` **replace** the existing set — read
   the card first and pass the full list if you mean to add one.
 - `create_checklist --items` seeds items in one call; prefer it over a

@@ -25,6 +25,7 @@ export interface TrelloCard {
   due: string | null;
   dueComplete: boolean;
   closed: boolean;
+  isTemplate: boolean;
 }
 
 export interface TrelloComment {
@@ -64,6 +65,31 @@ export interface CreateCardParams {
   address?: string;
   locationName?: string;
   coordinates?: string;
+}
+
+/**
+ * Properties Trello can carry over from a source card, per
+ * POST /1/cards `keepFromSource`.
+ */
+export const COPYABLE_CARD_PROPERTIES = [
+  "attachments",
+  "checklists",
+  "comments",
+  "customFields",
+  "due",
+  "labels",
+  "members",
+  "start",
+  "stickers",
+] as const;
+
+export interface CopyCardParams {
+  idCardSource: string;
+  idList: string;
+  name?: string;
+  pos?: number | "top" | "bottom";
+  /** "all" (default) or a comma-separated subset of COPYABLE_CARD_PROPERTIES. */
+  keepFromSource?: string;
 }
 
 export interface TrelloList {
@@ -273,7 +299,7 @@ export class TrelloClient {
     try {
       const response = await this.client.get(`/boards/${boardId}/cards`, {
         params: {
-          fields: "id,name,desc,url,shortUrl,pos,dateLastActivity,idBoard,idList,idMembers,labels,due,dueComplete,closed",
+          fields: "id,name,desc,url,shortUrl,pos,dateLastActivity,idBoard,idList,idMembers,labels,due,dueComplete,closed,isTemplate",
         },
       });
       return response.data;
@@ -286,7 +312,7 @@ export class TrelloClient {
     try {
       const response = await this.client.get(`/cards/${cardId}`, {
         params: {
-          fields: "id,name,desc,url,shortUrl,pos,dateLastActivity,idBoard,idList,idMembers,labels,due,dueComplete,closed",
+          fields: "id,name,desc,url,shortUrl,pos,dateLastActivity,idBoard,idList,idMembers,labels,due,dueComplete,closed,isTemplate",
           members: "true",
           member_fields: "id,fullName,username",
           checklists: "all",
@@ -337,7 +363,7 @@ export class TrelloClient {
         params: {
           query: searchQuery,
           modelTypes: "cards",
-          card_fields: "id,name,desc,url,shortUrl,pos,dateLastActivity,idBoard,idList,idMembers,labels,due,dueComplete,closed",
+          card_fields: "id,name,desc,url,shortUrl,pos,dateLastActivity,idBoard,idList,idMembers,labels,due,dueComplete,closed,isTemplate",
         },
       });
       return response.data.cards || [];
@@ -402,6 +428,30 @@ export class TrelloClient {
       return response.data;
     } catch (error) {
       throw new Error(`Failed to create card: ${error}`);
+    }
+  }
+
+  /**
+   * Creates a card from an existing one — Trello copies description, labels,
+   * checklists and custom field values itself, so nothing has to be transcribed.
+   */
+  async copyCard(params: CopyCardParams): Promise<TrelloCard> {
+    const keepFromSource = normalizeKeepFromSource(params.keepFromSource);
+
+    const requestBody: any = {
+      idList: params.idList,
+      idCardSource: params.idCardSource,
+      keepFromSource,
+    };
+
+    if (params.name !== undefined) requestBody.name = params.name;
+    if (params.pos !== undefined) requestBody.pos = params.pos;
+
+    try {
+      const response = await this.client.post("/cards", requestBody);
+      return response.data;
+    } catch (error) {
+      throw new Error(`Failed to copy card: ${error}`);
     }
   }
 
@@ -735,4 +785,31 @@ export class TrelloClient {
       throw new Error(`Failed to set card custom field: ${error}`);
     }
   }
+}
+
+/**
+ * Trello silently ignores an unknown `keepFromSource` entry, and the copy then
+ * lacks that property with no error — so reject it here instead.
+ */
+function normalizeKeepFromSource(value: string | undefined): string {
+  if (value === undefined || value.trim() === "") return "all";
+
+  const entries = value
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+
+  if (entries.length === 1 && entries[0] === "all") return "all";
+
+  const unknown = entries.filter(
+    (entry) => !(COPYABLE_CARD_PROPERTIES as readonly string[]).includes(entry)
+  );
+  if (unknown.length > 0) {
+    throw new Error(
+      `Unknown keepFromSource value${unknown.length > 1 ? "s" : ""}: ${unknown.join(", ")}. ` +
+        `Use 'all' or a comma-separated subset of: ${COPYABLE_CARD_PROPERTIES.join(", ")}.`
+    );
+  }
+
+  return entries.join(",");
 }

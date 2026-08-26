@@ -221,6 +221,61 @@ test("stops on a failing step unless --continue-on-error is set", async () => {
   assert.deepEqual(results[1].result, [{ id: "label-1" }]);
 });
 
+test("copies a card with everything Trello can carry over by default", async () => {
+  const calls = [];
+  const client = {
+    post: async (path, body) => {
+      calls.push([path, body]);
+      return { data: { id: "copy-1" } };
+    },
+  };
+
+  const { TrelloClient } = await import("../build/trello-client.js");
+  const copy = TrelloClient.prototype.copyCard.bind({ client });
+
+  await copy({ idCardSource: "tpl", idList: "list1", name: "From template" });
+  assert.deepEqual(calls[0][1], {
+    idList: "list1",
+    idCardSource: "tpl",
+    keepFromSource: "all",
+    name: "From template",
+  });
+
+  await copy({ idCardSource: "tpl", idList: "list1", keepFromSource: " checklists , customFields " });
+  assert.equal(calls[1][1].keepFromSource, "checklists,customFields");
+  assert.equal("name" in calls[1][1], false);
+
+  await assert.rejects(
+    () => copy({ idCardSource: "tpl", idList: "list1", keepFromSource: "checklists,labelz" }),
+    /Unknown keepFromSource value: labelz/
+  );
+  assert.equal(calls.length, 2, "an invalid keepFromSource must not reach the API");
+});
+
+test("copy_card takes source and target list positionally", async () => {
+  const { args } = await dryRun(["copy_card", "tpl123", "list456", "--name", "Ticket"]);
+  assert.deepEqual(args, { idCardSource: "tpl123", idList: "list456", name: "Ticket" });
+});
+
+test("template cards are recognisable in card reads", async () => {
+  const requests = [];
+  const client = {
+    get: async (path, config) => {
+      requests.push([path, config.params.fields ?? config.params.card_fields]);
+      return { data: [] };
+    },
+  };
+
+  const { TrelloClient } = await import("../build/trello-client.js");
+  for (const method of ["getBoardCards", "getCardDetails", "searchCards"]) {
+    await TrelloClient.prototype[method].call({ client }, "x");
+  }
+
+  for (const [path, fields] of requests) {
+    assert.match(fields, /isTemplate/, `${path} does not request isTemplate`);
+  }
+});
+
 test("every tool is reachable by name and has a schema", () => {
   for (const tool of tools) {
     assert.equal(getTool(tool.name), tool);

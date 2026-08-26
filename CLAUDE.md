@@ -13,12 +13,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Architecture Overview
 
-This is a Model Context Protocol (MCP) server that provides Trello API integration through 23 main tools, plus a CLI that exposes the same tools on the command line. The architecture follows a three-layer design:
+This is a Model Context Protocol (MCP) server that provides Trello API integration through 24 main tools, plus a CLI that exposes the same tools on the command line. The architecture follows a three-layer design:
 
 ### Core Components
 
 **Tool registry (src/tools.ts)**
-- Single source of truth for all 23 tools: get_board_cards, get_card_details, get_card_comments, add_card_comment, search_cards, create_card, update_card, get_board_lists, create_list, get_board_labels, create_label, update_label, get_card_checklists, create_checklist, add_checklist_item, update_checklist_item, delete_checklist, attach_card_link, attach_card_file, get_card_attachments, get_board_custom_fields, get_card_custom_fields, set_card_custom_field
+- Single source of truth for all 24 tools: get_board_cards, get_card_details, get_card_comments, add_card_comment, search_cards, create_card, copy_card, update_card, get_board_lists, create_list, get_board_labels, create_label, update_label, get_card_checklists, create_checklist, add_checklist_item, update_checklist_item, delete_checklist, attach_card_link, attach_card_file, get_card_attachments, get_board_custom_fields, get_card_custom_fields, set_card_custom_field
 - Each entry holds the tool name, description, JSON Schema, a `run(client, args)` implementation delegating to TrelloClient, and an optional `format` used for the MCP text response
 - Adding a tool here surfaces it in the MCP server, the CLI and the script runner at once
 
@@ -49,6 +49,7 @@ This is a Model Context Protocol (MCP) server that provides Trello API integrati
 - Methods map 1:1 to MCP tools plus additional utility methods (getBoardDetails, getUserBoards)
 - Field selection optimization for API responses
 - Comprehensive card management with creation and update support for all Trello card parameters (position, due dates, members, labels, location, etc.)
+- Card copying via `idCardSource`/`keepFromSource`, so a template card is reproduced by Trello rather than transcribed; `isTemplate` is part of every card read
 - List and label management with creation and retrieval capabilities
 
 ### Environment Configuration

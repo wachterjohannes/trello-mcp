@@ -1,4 +1,4 @@
-import { TrelloClient } from "./trello-client.js";
+import { COPYABLE_CARD_PROPERTIES, TrelloClient } from "./trello-client.js";
 
 /**
  * Single source of truth for the Trello tools exposed by this package.
@@ -191,6 +191,49 @@ export const tools: ToolDefinition[] = [
     },
     run: (client, args) => client.createCard(args),
     format: (result) => `Card created successfully: ${JSON.stringify(result, null, 2)}`,
+  }),
+
+  defineTool<{
+    idCardSource: string;
+    idList: string;
+    name?: string;
+    pos?: number | "top" | "bottom";
+    keepFromSource?: string;
+  }>({
+    name: "copy_card",
+    description:
+      "Create a card as a copy of an existing card — the way to use a template card. " +
+      "Trello copies description, labels, checklists and custom field values itself.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        idCardSource: {
+          type: "string",
+          description: "The ID of the card to copy (a template card, or any other card)",
+        },
+        idList: {
+          type: "string",
+          description: "The ID of the list where the copy will be created",
+        },
+        name: {
+          type: "string",
+          description: "Optional: Title of the copy (defaults to the source card's title)",
+        },
+        pos: {
+          ...POSITION,
+          description:
+            "Optional: Position of the copy in the list (number, 'top', or 'bottom')",
+        },
+        keepFromSource: {
+          type: "string",
+          description:
+            `Optional: What to carry over — 'all' (default) or a comma-separated subset of: ${COPYABLE_CARD_PROPERTIES.join(", ")}`,
+        },
+      },
+      required: ["idCardSource", "idList"],
+    },
+    run: (client, args) => client.copyCard(args),
+    format: (result) => `Card copied successfully: ${JSON.stringify(result, null, 2)}`,
   }),
 
   defineTool<{ boardId: string }>({

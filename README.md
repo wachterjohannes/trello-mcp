@@ -8,6 +8,7 @@ A Model Context Protocol (MCP) server that provides comprehensive tools for inte
 ## Features
 
 - ✨ **Card Management**: Create, read, and search cards with full control over position, due dates, members, labels, and location data
+- 📑 **Template Cards**: Copy an existing (template) card so Trello carries description, labels, checklists and custom field values over for you
 - 📋 **List Management**: Create and retrieve lists from boards with position control
 - 🏷️ **Label Management**: Create and retrieve labels with color customization
 - ☑️ **Checklist Management**: Create checklists with seeded items, add/update/reorder items, mark complete/incomplete
@@ -200,7 +201,7 @@ automatic install entirely. Use `--dir <path>` to install somewhere else.
 ### Discovering tools
 
 ```bash
-trello list             # all 23 tools with a one-line description
+trello list             # all 24 tools with a one-line description
 trello help create_card # arguments, types and which ones are required
 ```
 
@@ -319,6 +320,35 @@ Create a new card in a Trello list with full parameter support.
   "coordinates": "string?"  // Optional: Geographic coordinates (lat,lng)
 }
 ```
+
+### `copy_card`
+Create a card as a copy of an existing one — the way to use a template card. Trello copies
+description, labels, checklists and custom field values itself, so nothing has to be transcribed.
+
+```typescript
+// Parameters
+{
+  "idCardSource": "string",  // Required: ID of the card to copy (e.g. a template card)
+  "idList": "string",        // Required: Trello list ID for the copy
+  "name": "string?",         // Optional: Title of the copy (defaults to the source card's title)
+  "pos": "number|'top'|'bottom'?", // Optional: Position in list
+  "keepFromSource": "string?" // Optional: 'all' (default) or a comma-separated subset of
+                              // attachments, checklists, comments, customFields, due, labels,
+                              // members, start, stickers
+}
+```
+
+Members and due dates are copied only if `keepFromSource` says so — with the default `all`, they
+are. Pass an explicit subset to leave them behind:
+
+```bash
+trello copy_card <templateCardId> <listId> \
+  --name "Documentation URL per Role" \
+  --keep-from-source checklists,customFields,labels
+```
+
+Cards carry `isTemplate` in every read (`get_board_cards`, `get_card_details`, `search_cards`), so
+a board's template cards are discoverable rather than a hard-coded ID.
 
 ### `update_card`
 Update an existing Trello card. All fields are optional except cardId.
