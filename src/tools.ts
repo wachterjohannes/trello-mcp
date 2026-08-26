@@ -197,6 +197,7 @@ export const tools: ToolDefinition[] = [
     idCardSource: string;
     idList: string;
     name?: string;
+    desc?: string;
     pos?: number | "top" | "bottom";
     keepFromSource?: string;
   }>({
@@ -218,6 +219,11 @@ export const tools: ToolDefinition[] = [
         name: {
           type: "string",
           description: "Optional: Title of the copy (defaults to the source card's title)",
+        },
+        desc: {
+          type: "string",
+          description:
+            "Optional: Description of the copy, replacing the source card's (supports Markdown)",
         },
         pos: {
           ...POSITION,

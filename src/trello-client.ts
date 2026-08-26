@@ -87,6 +87,7 @@ export interface CopyCardParams {
   idCardSource: string;
   idList: string;
   name?: string;
+  desc?: string;
   pos?: number | "top" | "bottom";
   /** "all" (default) or a comma-separated subset of COPYABLE_CARD_PROPERTIES. */
   keepFromSource?: string;
@@ -446,6 +447,7 @@ export class TrelloClient {
     };
 
     if (params.name !== undefined) requestBody.name = params.name;
+    if (params.desc !== undefined) requestBody.desc = params.desc;
     if (params.pos !== undefined) requestBody.pos = params.pos;
 
     try {

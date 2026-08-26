@@ -148,8 +148,9 @@ Notes worth knowing:
   trello copy_card <templateId> <listId> --name "New ticket" \
     --keep-from-source checklists,customFields,labels
   ```
-  Fill the copy afterwards with `update_card` (description, extra labels), and
-  read it back — a copy that dropped a field is worth catching here.
+  `--desc` fills the description in the same call, so a finished card is one
+  write rather than a create plus an update. Read the copy back afterwards — a
+  copy that dropped a field is worth catching here.
 - `update_card --idMembers` and `--idLabels` **replace** the existing set — read
   the card first and pass the full list if you mean to add one.
 - `create_checklist --items` seeds items in one call; prefer it over a

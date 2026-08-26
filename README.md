@@ -331,6 +331,7 @@ description, labels, checklists and custom field values itself, so nothing has t
   "idCardSource": "string",  // Required: ID of the card to copy (e.g. a template card)
   "idList": "string",        // Required: Trello list ID for the copy
   "name": "string?",         // Optional: Title of the copy (defaults to the source card's title)
+  "desc": "string?",         // Optional: Description, replacing the source card's (Markdown)
   "pos": "number|'top'|'bottom'?", // Optional: Position in list
   "keepFromSource": "string?" // Optional: 'all' (default) or a comma-separated subset of
                               // attachments, checklists, comments, customFields, due, labels,
@@ -346,6 +347,9 @@ trello copy_card <templateCardId> <listId> \
   --name "Documentation URL per Role" \
   --keep-from-source checklists,customFields,labels
 ```
+
+`--desc` replaces the template's description while the copy still carries its labels, checklists
+and custom field values — so a filled card is one write, not a create followed by an update.
 
 `idCardSource` accepts the short link from a `https://trello.com/c/<shortLink>` URL as well as the
 full ID — the CLI resolves it, where the Trello API itself answers a short link with a bare

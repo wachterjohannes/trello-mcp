@@ -243,12 +243,18 @@ test("copies a card with everything Trello can carry over by default", async () 
   const source = "0123456789abcdef01234567";
   const { instance, calls } = await fakeClient({ post: { id: "copy-1" } });
 
-  await instance.copyCard({ idCardSource: source, idList: "list1", name: "From template" });
+  await instance.copyCard({
+    idCardSource: source,
+    idList: "list1",
+    name: "From template",
+    desc: "## Description\nfilled in",
+  });
   assert.deepEqual(calls[0].body, {
     idList: "list1",
     idCardSource: source,
     keepFromSource: "all",
     name: "From template",
+    desc: "## Description\nfilled in",
   });
 
   await instance.copyCard({
