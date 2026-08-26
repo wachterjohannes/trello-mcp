@@ -221,35 +221,65 @@ test("stops on a failing step unless --continue-on-error is set", async () => {
   assert.deepEqual(results[1].result, [{ id: "label-1" }]);
 });
 
-test("copies a card with everything Trello can carry over by default", async () => {
+/** A TrelloClient whose HTTP calls are recorded instead of sent. */
+async function fakeClient(responses = {}) {
+  const { TrelloClient } = await import("../build/trello-client.js");
   const calls = [];
-  const client = {
+  const instance = Object.create(TrelloClient.prototype);
+  instance.client = {
+    get: async (path, config) => {
+      calls.push({ method: "get", path, params: config?.params ?? {} });
+      return { data: responses.get ?? {} };
+    },
     post: async (path, body) => {
-      calls.push([path, body]);
-      return { data: { id: "copy-1" } };
+      calls.push({ method: "post", path, body });
+      return { data: responses.post ?? {} };
     },
   };
+  return { instance, calls };
+}
 
-  const { TrelloClient } = await import("../build/trello-client.js");
-  const copy = TrelloClient.prototype.copyCard.bind({ client });
+test("copies a card with everything Trello can carry over by default", async () => {
+  const source = "0123456789abcdef01234567";
+  const { instance, calls } = await fakeClient({ post: { id: "copy-1" } });
 
-  await copy({ idCardSource: "tpl", idList: "list1", name: "From template" });
-  assert.deepEqual(calls[0][1], {
+  await instance.copyCard({ idCardSource: source, idList: "list1", name: "From template" });
+  assert.deepEqual(calls[0].body, {
     idList: "list1",
-    idCardSource: "tpl",
+    idCardSource: source,
     keepFromSource: "all",
     name: "From template",
   });
 
-  await copy({ idCardSource: "tpl", idList: "list1", keepFromSource: " checklists , customFields " });
-  assert.equal(calls[1][1].keepFromSource, "checklists,customFields");
-  assert.equal("name" in calls[1][1], false);
+  await instance.copyCard({
+    idCardSource: source,
+    idList: "list1",
+    keepFromSource: " checklists , customFields ",
+  });
+  assert.equal(calls[1].body.keepFromSource, "checklists,customFields");
+  assert.equal("name" in calls[1].body, false);
 
   await assert.rejects(
-    () => copy({ idCardSource: "tpl", idList: "list1", keepFromSource: "checklists,labelz" }),
+    () => instance.copyCard({ idCardSource: source, idList: "l", keepFromSource: "checklists,labelz" }),
     /Unknown keepFromSource value: labelz/
   );
   assert.equal(calls.length, 2, "an invalid keepFromSource must not reach the API");
+});
+
+test("copies from a card short link, which idCardSource itself rejects", async () => {
+  const { instance, calls } = await fakeClient({
+    get: { id: "0123456789abcdef01234567" },
+    post: { id: "copy-1" },
+  });
+
+  await instance.copyCard({ idCardSource: "ChOIrGsh", idList: "list1" });
+
+  assert.deepEqual(calls[0], {
+    method: "get",
+    path: "/cards/ChOIrGsh",
+    params: { fields: "id" },
+  });
+  assert.equal(calls[1].body.idCardSource, "0123456789abcdef01234567");
 });
 
 test("copy_card takes source and target list positionally", async () => {
@@ -258,21 +288,15 @@ test("copy_card takes source and target list positionally", async () => {
 });
 
 test("template cards are recognisable in card reads", async () => {
-  const requests = [];
-  const client = {
-    get: async (path, config) => {
-      requests.push([path, config.params.fields ?? config.params.card_fields]);
-      return { data: [] };
-    },
-  };
+  const { instance, calls } = await fakeClient();
 
-  const { TrelloClient } = await import("../build/trello-client.js");
   for (const method of ["getBoardCards", "getCardDetails", "searchCards"]) {
-    await TrelloClient.prototype[method].call({ client }, "x");
+    await instance[method]("x");
   }
 
-  for (const [path, fields] of requests) {
-    assert.match(fields, /isTemplate/, `${path} does not request isTemplate`);
+  for (const call of calls) {
+    const fields = call.params.fields ?? call.params.card_fields;
+    assert.match(fields, /isTemplate/, `${call.path} does not request isTemplate`);
   }
 });
 

@@ -437,10 +437,11 @@ export class TrelloClient {
    */
   async copyCard(params: CopyCardParams): Promise<TrelloCard> {
     const keepFromSource = normalizeKeepFromSource(params.keepFromSource);
+    const idCardSource = await this.resolveCardId(params.idCardSource);
 
     const requestBody: any = {
       idList: params.idList,
-      idCardSource: params.idCardSource,
+      idCardSource,
       keepFromSource,
     };
 
@@ -452,6 +453,24 @@ export class TrelloClient {
       return response.data;
     } catch (error) {
       throw new Error(`Failed to copy card: ${error}`);
+    }
+  }
+
+  /**
+   * Every other endpoint accepts the short link from a
+   * https://trello.com/c/<shortLink> URL; `idCardSource` is the one that
+   * answers it with a bare "Invalid objectId", so trade it for the full id.
+   */
+  private async resolveCardId(cardId: string): Promise<string> {
+    if (/^[0-9a-f]{24}$/i.test(cardId)) return cardId;
+
+    try {
+      const response = await this.client.get(`/cards/${cardId}`, {
+        params: { fields: "id" },
+      });
+      return response.data.id;
+    } catch (error) {
+      throw new Error(`Failed to resolve source card '${cardId}': ${error}`);
     }
   }
 

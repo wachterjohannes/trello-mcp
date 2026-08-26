@@ -347,6 +347,10 @@ trello copy_card <templateCardId> <listId> \
   --keep-from-source checklists,customFields,labels
 ```
 
+`idCardSource` accepts the short link from a `https://trello.com/c/<shortLink>` URL as well as the
+full ID — the CLI resolves it, where the Trello API itself answers a short link with a bare
+`Invalid objectId`.
+
 Cards carry `isTemplate` in every read (`get_board_cards`, `get_card_details`, `search_cards`), so
 a board's template cards are discoverable rather than a hard-coded ID.
 
