@@ -95,6 +95,20 @@ test("keeps commas in free-text arrays", async () => {
   assert.deepEqual(args.items, ["Check a, b and c", "Ship it"]);
 });
 
+test("rejects a JSON array string as a single array flag value", async () => {
+  const { stderr, code } = await run([
+    "update_card",
+    "--cardId",
+    "card1",
+    "--idLabels",
+    '["a","b"]',
+    "--dry-run",
+  ]);
+  assert.equal(code, 2);
+  assert.match(stderr, /--idLabels/);
+  assert.match(stderr, /comma-separated/);
+});
+
 test("merges --json with individual flags", async () => {
   const { args } = await dryRun([
     "update_card",

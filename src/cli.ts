@@ -362,9 +362,26 @@ function splitArrayValue(
   value: string,
   property: JsonSchemaProperty
 ): unknown[] {
+  if (looksLikeJsonArray(value)) {
+    throw new UsageError(
+      `Option '--${key}' takes a comma-separated list, a repeated flag, or ` +
+        `--json '{"${key}":[...]}' — not a JSON array as one flag value ('${value}').`
+    );
+  }
+
   const items = key.startsWith("id") ? value.split(",").map((entry) => entry.trim()) : [value];
   const itemSchema = property.items ?? { type: "string" };
   return items.filter((item) => item.length > 0).map((item) => coerce(item, itemSchema, key));
+}
+
+function looksLikeJsonArray(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed.startsWith("[")) return false;
+  try {
+    return Array.isArray(JSON.parse(trimmed));
+  } catch {
+    return false;
+  }
 }
 
 function coerce(value: string, property: JsonSchemaProperty, flagName: string): unknown {
@@ -513,6 +530,7 @@ function toolHelp(tool: ToolDefinition): string {
     ...lines,
     "",
     "Required arguments may be passed positionally, in the order shown above.",
+    "Array options take a comma-separated list, or repeat the flag.",
     "Other options: --json '<object>', --dry-run, --compact",
   ].join("\n");
 }
